@@ -1,0 +1,690 @@
+{
+  "blocks": {
+    "BL-01": {
+      "id": "BL-01",
+      "name": "CSMT-Masjid",
+      "length_km": 2.1,
+      "speed_limit_kmh": 60,
+      "gradient_pct": 0.2,
+      "track_type": "MAIN",
+      "electrified": true
+    },
+    "BL-02": {
+      "id": "BL-02",
+      "name": "Masjid-Sandhurst",
+      "length_km": 1.8,
+      "speed_limit_kmh": 60,
+      "gradient_pct": 0.1,
+      "track_type": "MAIN",
+      "electrified": true
+    },
+    "BL-03": {
+      "id": "BL-03",
+      "name": "Sandhurst-Dockyard",
+      "length_km": 2.3,
+      "speed_limit_kmh": 30,
+      "gradient_pct": -0.3,
+      "track_type": "MAIN",
+      "electrified": true
+    },
+    "BL-04": {
+      "id": "BL-04",
+      "name": "Dockyard-Reay Road",
+      "length_km": 1.9,
+      "speed_limit_kmh": 55,
+      "gradient_pct": 0.0,
+      "track_type": "MAIN",
+      "electrified": true
+    },
+    "BL-05": {
+      "id": "BL-05",
+      "name": "Reay Road-Cotton Green",
+      "length_km": 2.1,
+      "speed_limit_kmh": 60,
+      "gradient_pct": 0.8,
+      "track_type": "MAIN",
+      "electrified": true
+    },
+    "BL-06": {
+      "id": "BL-06",
+      "name": "Cotton Green-Sewri",
+      "length_km": 1.7,
+      "speed_limit_kmh": 60,
+      "gradient_pct": 0.2,
+      "track_type": "MAIN",
+      "electrified": true
+    },
+    "BL-07": {
+      "id": "BL-07",
+      "name": "Sewri-Wadala",
+      "length_km": 2.4,
+      "speed_limit_kmh": 65,
+      "gradient_pct": 0.1,
+      "track_type": "MAIN",
+      "electrified": true
+    },
+    "BL-08": {
+      "id": "BL-08",
+      "name": "Wadala-GTB Nagar",
+      "length_km": 1.6,
+      "speed_limit_kmh": 40,
+      "gradient_pct": 0.0,
+      "track_type": "MAIN",
+      "electrified": true
+    },
+    "BL-09": {
+      "id": "BL-09",
+      "name": "GTB Nagar-Chunabhatti",
+      "length_km": 2.0,
+      "speed_limit_kmh": 70,
+      "gradient_pct": 0.2,
+      "track_type": "MAIN",
+      "electrified": true
+    },
+    "BL-10": {
+      "id": "BL-10",
+      "name": "Chunabhatti-Kurla",
+      "length_km": 2.8,
+      "speed_limit_kmh": 70,
+      "gradient_pct": 0.1,
+      "track_type": "MAIN",
+      "electrified": true
+    },
+    "BL-11": {
+      "id": "BL-11",
+      "name": "Kurla-Vidyavihar",
+      "length_km": 2.2,
+      "speed_limit_kmh": 75,
+      "gradient_pct": 0.3,
+      "track_type": "MAIN",
+      "electrified": true
+    },
+    "BL-12": {
+      "id": "BL-12",
+      "name": "Vidyavihar-Ghatkopar",
+      "length_km": 1.9,
+      "speed_limit_kmh": 75,
+      "gradient_pct": 0.1,
+      "track_type": "MAIN",
+      "electrified": true
+    },
+    "BL-13": {
+      "id": "BL-13",
+      "name": "Ghatkopar-Vikhroli",
+      "length_km": 3.1,
+      "speed_limit_kmh": 80,
+      "gradient_pct": -0.5,
+      "track_type": "MAIN",
+      "electrified": true
+    },
+    "BL-14": {
+      "id": "BL-14",
+      "name": "Vikhroli-Kanjurmarg",
+      "length_km": 2.5,
+      "speed_limit_kmh": 80,
+      "gradient_pct": 0.1,
+      "track_type": "MAIN",
+      "electrified": true
+    },
+    "BL-15": {
+      "id": "BL-15",
+      "name": "Kanjurmarg-Bhandup",
+      "length_km": 2.7,
+      "speed_limit_kmh": 50,
+      "gradient_pct": 0.3,
+      "track_type": "MAIN",
+      "electrified": true
+    },
+    "BL-16": {
+      "id": "BL-16",
+      "name": "Bhandup-Nahur",
+      "length_km": 2.1,
+      "speed_limit_kmh": 85,
+      "gradient_pct": 0.2,
+      "track_type": "MAIN",
+      "electrified": true
+    },
+    "BL-17": {
+      "id": "BL-17",
+      "name": "Nahur-Mulund",
+      "length_km": 2.4,
+      "speed_limit_kmh": 90,
+      "gradient_pct": 0.1,
+      "track_type": "MAIN",
+      "electrified": true
+    },
+    "BL-18": {
+      "id": "BL-18",
+      "name": "Mulund-Thane",
+      "length_km": 3.8,
+      "speed_limit_kmh": 90,
+      "gradient_pct": 0.2,
+      "track_type": "MAIN",
+      "electrified": true
+    },
+    "BL-19": {
+      "id": "BL-19",
+      "name": "Thane-Kalwa",
+      "length_km": 2.6,
+      "speed_limit_kmh": 85,
+      "gradient_pct": 0.1,
+      "track_type": "MAIN",
+      "electrified": true
+    },
+    "BL-20": {
+      "id": "BL-20",
+      "name": "Kalwa-Mumbra",
+      "length_km": 2.9,
+      "speed_limit_kmh": 85,
+      "gradient_pct": 0.3,
+      "track_type": "MAIN",
+      "electrified": true
+    },
+    "HB-01": {
+      "id": "HB-01",
+      "name": "CSMT-Dockyard",
+      "length_km": 3.2,
+      "speed_limit_kmh": 50,
+      "gradient_pct": -0.2,
+      "track_type": "MAIN",
+      "electrified": true
+    },
+    "HB-02": {
+      "id": "HB-02",
+      "name": "Dockyard-Cotton Green",
+      "length_km": 2.8,
+      "speed_limit_kmh": 55,
+      "gradient_pct": 0.1,
+      "track_type": "MAIN",
+      "electrified": true
+    },
+    "HB-03": {
+      "id": "HB-03",
+      "name": "Cotton Green-Sewri",
+      "length_km": 1.9,
+      "speed_limit_kmh": 55,
+      "gradient_pct": 0.2,
+      "track_type": "MAIN",
+      "electrified": true
+    },
+    "HB-04": {
+      "id": "HB-04",
+      "name": "Sewri-Wadala Road",
+      "length_km": 2.1,
+      "speed_limit_kmh": 60,
+      "gradient_pct": 0.1,
+      "track_type": "MAIN",
+      "electrified": true
+    },
+    "HB-05": {
+      "id": "HB-05",
+      "name": "Wadala Road-GTB Nagar",
+      "length_km": 1.8,
+      "speed_limit_kmh": 60,
+      "gradient_pct": 0.0,
+      "track_type": "MAIN",
+      "electrified": true
+    },
+    "HB-06": {
+      "id": "HB-06",
+      "name": "GTB Nagar-Chunabhatti",
+      "length_km": 2.3,
+      "speed_limit_kmh": 65,
+      "gradient_pct": 0.2,
+      "track_type": "MAIN",
+      "electrified": true
+    },
+    "HB-07": {
+      "id": "HB-07",
+      "name": "Chunabhatti-Kurla",
+      "length_km": 2.5,
+      "speed_limit_kmh": 65,
+      "gradient_pct": 0.1,
+      "track_type": "MAIN",
+      "electrified": true
+    },
+    "HB-08": {
+      "id": "HB-08",
+      "name": "Kurla-Tilak Nagar",
+      "length_km": 1.7,
+      "speed_limit_kmh": 70,
+      "gradient_pct": 0.2,
+      "track_type": "MAIN",
+      "electrified": true
+    },
+    "HB-09": {
+      "id": "HB-09",
+      "name": "Tilak Nagar-Chembur",
+      "length_km": 2.9,
+      "speed_limit_kmh": 70,
+      "gradient_pct": 1.2,
+      "track_type": "MAIN",
+      "electrified": true
+    },
+    "HB-10": {
+      "id": "HB-10",
+      "name": "Chembur-Govandi",
+      "length_km": 2.2,
+      "speed_limit_kmh": 75,
+      "gradient_pct": 0.3,
+      "track_type": "MAIN",
+      "electrified": true
+    },
+    "JN-01": {
+      "id": "JN-01",
+      "name": "CSMT Junction",
+      "length_km": 0.8,
+      "speed_limit_kmh": 25,
+      "gradient_pct": 0.0,
+      "track_type": "LOOP",
+      "electrified": true
+    },
+    "JN-02": {
+      "id": "JN-02",
+      "name": "Kurla Junction",
+      "length_km": 1.2,
+      "speed_limit_kmh": 30,
+      "gradient_pct": 0.1,
+      "track_type": "LOOP",
+      "electrified": true
+    },
+    "JN-03": {
+      "id": "JN-03",
+      "name": "Thane Junction",
+      "length_km": 1.5,
+      "speed_limit_kmh": 35,
+      "gradient_pct": 0.0,
+      "track_type": "LOOP",
+      "electrified": true
+    },
+    "LP-01": {
+      "id": "LP-01",
+      "name": "Kurla Loop 1",
+      "length_km": 0.6,
+      "speed_limit_kmh": 20,
+      "gradient_pct": 0.0,
+      "track_type": "LOOP",
+      "electrified": true
+    },
+    "LP-02": {
+      "id": "LP-02",
+      "name": "Kurla Loop 2",
+      "length_km": 0.6,
+      "speed_limit_kmh": 20,
+      "gradient_pct": 0.0,
+      "track_type": "LOOP",
+      "electrified": true
+    },
+    "SD-01": {
+      "id": "SD-01",
+      "name": "Kurla Yard Siding",
+      "length_km": 0.4,
+      "speed_limit_kmh": 15,
+      "gradient_pct": 0.0,
+      "track_type": "SIDING",
+      "electrified": true
+    },
+    "SD-02": {
+      "id": "SD-02",
+      "name": "Thane Yard Siding",
+      "length_km": 0.5,
+      "speed_limit_kmh": 15,
+      "gradient_pct": 0.0,
+      "track_type": "SIDING",
+      "electrified": true
+    }
+  },
+  "platforms": {
+    "P-CSMT-01": {
+      "id": "P-CSMT-01",
+      "name": "CSMT Platform 1",
+      "length_m": 350,
+      "tracks": [
+        "BL-01",
+        "HB-01"
+      ],
+      "passenger_only": true
+    },
+    "P-CSMT-02": {
+      "id": "P-CSMT-02",
+      "name": "CSMT Platform 2",
+      "length_m": 350,
+      "tracks": [
+        "BL-01",
+        "HB-01"
+      ],
+      "passenger_only": true
+    },
+    "P-CSMT-03": {
+      "id": "P-CSMT-03",
+      "name": "CSMT Platform 3",
+      "length_m": 350,
+      "tracks": [
+        "BL-01"
+      ],
+      "passenger_only": true
+    },
+    "P-CSMT-04": {
+      "id": "P-CSMT-04",
+      "name": "CSMT Platform 4",
+      "length_m": 350,
+      "tracks": [
+        "BL-01"
+      ],
+      "passenger_only": true
+    },
+    "P-CSMT-05": {
+      "id": "P-CSMT-05",
+      "name": "CSMT Platform 5",
+      "length_m": 400,
+      "tracks": [
+        "BL-01"
+      ],
+      "passenger_only": true
+    },
+    "P-CSMT-06": {
+      "id": "P-CSMT-06",
+      "name": "CSMT Platform 6",
+      "length_m": 400,
+      "tracks": [
+        "BL-01"
+      ],
+      "passenger_only": true
+    },
+    "P-KUR-01": {
+      "id": "P-KUR-01",
+      "name": "Kurla Platform 1",
+      "length_m": 350,
+      "tracks": [
+        "BL-10",
+        "HB-07"
+      ],
+      "passenger_only": true
+    },
+    "P-KUR-02": {
+      "id": "P-KUR-02",
+      "name": "Kurla Platform 2",
+      "length_m": 350,
+      "tracks": [
+        "BL-10",
+        "HB-07"
+      ],
+      "passenger_only": true
+    },
+    "P-KUR-03": {
+      "id": "P-KUR-03",
+      "name": "Kurla Platform 3",
+      "length_m": 300,
+      "tracks": [
+        "BL-10"
+      ],
+      "passenger_only": true
+    },
+    "P-KUR-04": {
+      "id": "P-KUR-04",
+      "name": "Kurla Platform 4",
+      "length_m": 300,
+      "tracks": [
+        "HB-07"
+      ],
+      "passenger_only": true
+    },
+    "P-THN-01": {
+      "id": "P-THN-01",
+      "name": "Thane Platform 1",
+      "length_m": 400,
+      "tracks": [
+        "BL-18"
+      ],
+      "passenger_only": true
+    },
+    "P-THN-02": {
+      "id": "P-THN-02",
+      "name": "Thane Platform 2",
+      "length_m": 400,
+      "tracks": [
+        "BL-18"
+      ],
+      "passenger_only": true
+    },
+    "P-THN-03": {
+      "id": "P-THN-03",
+      "name": "Thane Platform 3",
+      "length_m": 350,
+      "tracks": [
+        "BL-18"
+      ],
+      "passenger_only": true
+    },
+    "P-THN-04": {
+      "id": "P-THN-04",
+      "name": "Thane Platform 4",
+      "length_m": 350,
+      "tracks": [
+        "BL-18"
+      ],
+      "passenger_only": true
+    },
+    "P-GHK-01": {
+      "id": "P-GHK-01",
+      "name": "Ghatkopar Platform 1",
+      "length_m": 300,
+      "tracks": [
+        "BL-12"
+      ],
+      "passenger_only": true
+    },
+    "P-GHK-02": {
+      "id": "P-GHK-02",
+      "name": "Ghatkopar Platform 2",
+      "length_m": 300,
+      "tracks": [
+        "BL-12"
+      ],
+      "passenger_only": true
+    },
+    "P-VDH-01": {
+      "id": "P-VDH-01",
+      "name": "Vidyavihar Platform 1",
+      "length_m": 250,
+      "tracks": [
+        "BL-11"
+      ],
+      "passenger_only": true
+    },
+    "P-VDH-02": {
+      "id": "P-VDH-02",
+      "name": "Vidyavihar Platform 2",
+      "length_m": 250,
+      "tracks": [
+        "BL-11"
+      ],
+      "passenger_only": true
+    },
+    "P-KUR-F1": {
+      "id": "P-KUR-F1",
+      "name": "Kurla Goods Platform 1",
+      "length_m": 650,
+      "tracks": [
+        "SD-01"
+      ],
+      "passenger_only": false
+    },
+    "P-THN-F1": {
+      "id": "P-THN-F1",
+      "name": "Thane Goods Platform 1",
+      "length_m": 500,
+      "tracks": [
+        "SD-02"
+      ],
+      "passenger_only": false
+    }
+  },
+  "junctions": {
+    "JN-CSMT": {
+      "id": "JN-CSMT",
+      "name": "CSMT Junction",
+      "blocks": [
+        "BL-01",
+        "HB-01",
+        "JN-01"
+      ],
+      "signal_type": "MANUAL",
+      "avg_crossing_time_sec": 90
+    },
+    "JN-KURLA": {
+      "id": "JN-KURLA",
+      "name": "Kurla Junction",
+      "blocks": [
+        "BL-10",
+        "HB-07",
+        "JN-02",
+        "LP-01",
+        "LP-02"
+      ],
+      "signal_type": "AUTO",
+      "avg_crossing_time_sec": 120
+    },
+    "JN-THANE": {
+      "id": "JN-THANE",
+      "name": "Thane Junction",
+      "blocks": [
+        "BL-18",
+        "BL-19",
+        "JN-03"
+      ],
+      "signal_type": "AUTO",
+      "avg_crossing_time_sec": 75
+    },
+    "JN-WADALA": {
+      "id": "JN-WADALA",
+      "name": "Wadala Junction",
+      "blocks": [
+        "BL-07",
+        "HB-04"
+      ],
+      "signal_type": "AUTO",
+      "avg_crossing_time_sec": 60
+    }
+  },
+  "routes": {
+    "RT-MAIN-UP": {
+      "id": "RT-MAIN-UP",
+      "name": "Main Line Up",
+      "blocks": [
+        "BL-01",
+        "BL-02",
+        "BL-03",
+        "BL-04",
+        "BL-05",
+        "BL-06",
+        "BL-07",
+        "BL-08",
+        "BL-09",
+        "BL-10",
+        "BL-11",
+        "BL-12",
+        "BL-13",
+        "BL-14",
+        "BL-15",
+        "BL-16",
+        "BL-17",
+        "BL-18",
+        "BL-19",
+        "BL-20"
+      ],
+      "platforms": [
+        "P-CSMT-01",
+        "P-KUR-01",
+        "P-GHK-01",
+        "P-VDH-01",
+        "P-THN-01"
+      ],
+      "total_distance_km": 46.9
+    },
+    "RT-MAIN-DN": {
+      "id": "RT-MAIN-DN",
+      "name": "Main Line Down",
+      "blocks": [
+        "BL-20",
+        "BL-19",
+        "BL-18",
+        "BL-17",
+        "BL-16",
+        "BL-15",
+        "BL-14",
+        "BL-13",
+        "BL-12",
+        "BL-11",
+        "BL-10",
+        "BL-09",
+        "BL-08",
+        "BL-07",
+        "BL-06",
+        "BL-05",
+        "BL-04",
+        "BL-03",
+        "BL-02",
+        "BL-01"
+      ],
+      "platforms": [
+        "P-THN-02",
+        "P-VDH-02",
+        "P-GHK-02",
+        "P-KUR-02",
+        "P-CSMT-02"
+      ],
+      "total_distance_km": 46.9
+    },
+    "RT-HARBOUR-UP": {
+      "id": "RT-HARBOUR-UP",
+      "name": "Harbour Line Up",
+      "blocks": [
+        "HB-01",
+        "HB-02",
+        "HB-03",
+        "HB-04",
+        "HB-05",
+        "HB-06",
+        "HB-07",
+        "HB-08",
+        "HB-09",
+        "HB-10"
+      ],
+      "platforms": [
+        "P-CSMT-03",
+        "P-KUR-03"
+      ],
+      "total_distance_km": 23.4
+    },
+    "RT-HARBOUR-DN": {
+      "id": "RT-HARBOUR-DN",
+      "name": "Harbour Line Down",
+      "blocks": [
+        "HB-10",
+        "HB-09",
+        "HB-08",
+        "HB-07",
+        "HB-06",
+        "HB-05",
+        "HB-04",
+        "HB-03",
+        "HB-02",
+        "HB-01"
+      ],
+      "platforms": [
+        "P-KUR-04",
+        "P-CSMT-04"
+      ],
+      "total_distance_km": 23.4
+    }
+  },
+  "metadata": {
+    "network_name": "Mumbai Central Railway Suburban",
+    "total_blocks": 37,
+    "total_platforms": 20,
+    "total_route_km": 140.6,
+    "generated_date": "2025-09-14",
+    "version": "1.0"
+  }
+}

@@ -1,0 +1,545 @@
+"""
+Feature Engineering Pipeline for Railway Operations ML Models
+Transforms raw synthetic data into training-ready datasets for ETA and conflict prediction
+"""
+
+import os
+import sys
+import json
+import pandas as pd
+import numpy as np
+from datetime import datetime, timedelta
+from typing import Dict, List, Tuple, Any, Optional
+from pathlib import Path
+import argparse
+from tqdm import tqdm
+import warnings
+warnings.filterwarnings('ignore')
+
+# Add parent directory to path to import backend modules
+sys.path.append(os.path.join(os.path.dirname(__file__), '..', '..'))
+
+from backend.config import FEATURE_CONFIG
+
+
+class FeatureEngineer:
+    """Extract and engineer features from raw railway operations data"""
+
+    def __init__(self, data_dir: str, topology_file: str, output_dir: str):
+        self.data_dir = Path(data_dir)
+        self.output_dir = Path(output_dir)
+        self.output_dir.mkdir(parents=True, exist_ok=True)
+
+        # Load topology for network information
+        with open(topology_file, 'r') as f:
+            self.topology = json.load(f)
+
+        # Precompute network features
+        self.block_distances = self._compute_block_distances()
+        self.junction_blocks = self._identify_junction_blocks()
+
+    def _compute_block_distances(self) -> Dict[str, float]:
+        """Precompute cumulative distances for each block"""
+        distances = {}
+        cumulative = 0.0
+
+        for block_id, block_data in self.topology["blocks"].items():
+            distances[block_id] = cumulative
+            cumulative += block_data["length_km"]
+
+        return distances
+
+    def _identify_junction_blocks(self) -> Dict[str, List[str]]:
+        """Identify which blocks are connected at junctions"""
+        junction_blocks = {}
+
+        for junction_id, junction_data in self.topology["junctions"].items():
+            junction_blocks[junction_id] = junction_data["blocks"]
+
+        return junction_blocks
+
+    def build_eta_features(self, train_positions_file: str) -> pd.DataFrame:
+        """Build features for ETA prediction model"""
+
+        print("Building ETA prediction features...")
+
+        # Load train positions data
+        df = pd.read_parquet(train_positions_file)
+        df['timestamp'] = pd.to_datetime(df['timestamp'])
+        df = df.sort_values(['train_id', 'timestamp'])
+
+        features_list = []
+
+        # Group by train to calculate sequential features
+        for train_id, train_data in tqdm(df.groupby('train_id'), desc="Processing trains"):
+            train_data = train_data.reset_index(drop=True)
+
+            for idx, row in train_data.iterrows():
+                try:
+                    features = self._extract_eta_features_for_position(row, train_data, idx)
+                    if features:
+                        features_list.append(features)
+                except Exception as e:
+                    continue  # Skip problematic records
+
+        eta_features_df = pd.DataFrame(features_list)
+
+        # Add target variable (time to next checkpoint)
+        eta_features_df = self._add_eta_targets(eta_features_df)
+
+        print(f"ETA features shape: {eta_features_df.shape}")
+        return eta_features_df
+
+    def _extract_eta_features_for_position(self, current_row: pd.Series,
+                                         train_data: pd.DataFrame,
+                                         idx: int) -> Optional[Dict]:
+        """Extract features for a single train position"""
+
+        block_id = current_row['block_id']
+        timestamp = current_row['timestamp']
+
+        # Get block information
+        if block_id not in self.topology["blocks"]:
+            return None
+
+        block_info = self.topology["blocks"][block_id]
+
+        # Basic position features
+        features = {
+            'timestamp': timestamp,
+            'train_id': current_row['train_id'],
+            'block_id': block_id,
+
+            # Current state features
+            'current_speed_kmh': current_row['speed_kmh'],
+            'current_delay_min': current_row['delay_min'],
+            'position_in_block_km': current_row['position_km'],
+            'distance_to_checkpoint_km': block_info['length_km'] - current_row['position_km'],
+
+            # Block characteristics
+            'block_length_km': block_info['length_km'],
+            'speed_limit_kmh': block_info['speed_limit_kmh'],
+            'track_gradient_pct': block_info['gradient_pct'],
+            'track_type_encoded': self._encode_track_type(block_info['track_type']),
+            'is_electrified': int(block_info['electrified']),
+
+            # Train characteristics
+            'train_type_encoded': self._encode_train_type(current_row['train_id']),
+            'consist_length_m': current_row['consist_length_m'],
+            'passenger_count': current_row.get('passenger_count', 0) or 0,
+
+            # Time-based features
+            'hour_of_day': timestamp.hour,
+            'day_of_week': timestamp.weekday(),
+            'day_of_year': timestamp.day_of_year,
+            'is_peak_hour': int(timestamp.hour in [7, 8, 9, 18, 19, 20]),
+            'is_weekend': int(timestamp.weekday() >= 5),
+
+            # Historical features (from previous positions)
+            'avg_speed_last_3_positions': self._calculate_avg_speed(train_data, idx, lookback=3),
+            'speed_trend': self._calculate_speed_trend(train_data, idx),
+            'time_since_last_checkpoint_min': self._time_since_last_checkpoint(train_data, idx),
+
+            # Network position features
+            'distance_from_origin_km': self.block_distances.get(block_id, 0),
+            'is_near_junction': int(self._is_near_junction(block_id)),
+            'blocks_to_major_station': self._blocks_to_major_station(block_id),
+        }
+
+        # Add weather/seasonal features
+        features.update(self._add_seasonal_features(timestamp))
+
+        return features
+
+    def _encode_train_type(self, train_id: str) -> int:
+        """Encode train type from train ID"""
+        type_mapping = {'E': 0, 'P': 1, 'F': 2, 'M': 3}  # Express, Passenger, Freight, MEMU
+        return type_mapping.get(train_id[0], 0)
+
+    def _encode_track_type(self, track_type: str) -> int:
+        """Encode track type"""
+        type_mapping = {'MAIN': 0, 'LOOP': 1, 'SIDING': 2}
+        return type_mapping.get(track_type, 0)
+
+    def _calculate_avg_speed(self, train_data: pd.DataFrame, current_idx: int, lookback: int = 3) -> float:
+        """Calculate average speed over last N positions"""
+        start_idx = max(0, current_idx - lookback)
+        speeds = train_data.iloc[start_idx:current_idx + 1]['speed_kmh']
+        return speeds.mean() if len(speeds) > 0 else 0.0
+
+    def _calculate_speed_trend(self, train_data: pd.DataFrame, current_idx: int) -> float:
+        """Calculate speed trend (acceleration/deceleration)"""
+        if current_idx < 2:
+            return 0.0
+
+        recent_speeds = train_data.iloc[current_idx-2:current_idx+1]['speed_kmh'].values
+        if len(recent_speeds) < 3:
+            return 0.0
+
+        # Simple linear trend
+        x = np.arange(len(recent_speeds))
+        trend = np.polyfit(x, recent_speeds, 1)[0]  # Slope
+        return trend
+
+    def _time_since_last_checkpoint(self, train_data: pd.DataFrame, current_idx: int) -> float:
+        """Calculate time since last block change"""
+        if current_idx == 0:
+            return 0.0
+
+        current_block = train_data.iloc[current_idx]['block_id']
+
+        for i in range(current_idx - 1, -1, -1):
+            if train_data.iloc[i]['block_id'] != current_block:
+                time_diff = train_data.iloc[current_idx]['timestamp'] - train_data.iloc[i]['timestamp']
+                return time_diff.total_seconds() / 60.0  # Minutes
+
+        return 0.0
+
+    def _is_near_junction(self, block_id: str) -> bool:
+        """Check if block is near a junction"""
+        for junction_blocks in self.junction_blocks.values():
+            if block_id in junction_blocks:
+                return True
+        return False
+
+    def _blocks_to_major_station(self, block_id: str) -> int:
+        """Estimate blocks to next major station (simplified)"""
+        # Simplified heuristic - in real system would use route information
+        major_stations = ['BL-01', 'BL-10', 'BL-18']  # CSMT, Kurla, Thane
+
+        current_block_num = self._extract_block_number(block_id)
+        if current_block_num is None:
+            return 999
+
+        distances = []
+        for station_block in major_stations:
+            station_num = self._extract_block_number(station_block)
+            if station_num is not None:
+                distances.append(abs(station_num - current_block_num))
+
+        return min(distances) if distances else 999
+
+    def _extract_block_number(self, block_id: str) -> Optional[int]:
+        """Extract numeric part from block ID"""
+        try:
+            if block_id.startswith('BL-'):
+                return int(block_id.split('-')[1])
+        except:
+            pass
+        return None
+
+    def _add_seasonal_features(self, timestamp: datetime) -> Dict[str, float]:
+        """Add seasonal and weather-related features"""
+
+        # Season encoding for Indian conditions
+        month = timestamp.month
+        if month in [12, 1, 2]:
+            season = 0  # Winter
+        elif month in [3, 4, 5]:
+            season = 1  # Summer
+        elif month in [6, 7, 8, 9]:
+            season = 2  # Monsoon
+        else:
+            season = 3  # Post-monsoon
+
+        # Weather impact factors (simplified)
+        weather_impact_map = {0: 0.9, 1: 1.2, 2: 1.8, 3: 1.0}  # Winter, Summer, Monsoon, Post-monsoon
+
+        return {
+            'season_encoded': season,
+            'weather_impact_factor': weather_impact_map[season],
+            'month_of_year': month,
+            'is_monsoon': int(season == 2),
+        }
+
+    def _add_eta_targets(self, features_df: pd.DataFrame) -> pd.DataFrame:
+        """Add target variables for ETA prediction"""
+
+        print("Computing ETA targets...")
+
+        # Sort by train and timestamp
+        features_df = features_df.sort_values(['train_id', 'timestamp'])
+
+        eta_targets = []
+
+        for train_id, train_data in features_df.groupby('train_id'):
+            train_data = train_data.reset_index(drop=True)
+
+            for idx, row in train_data.iterrows():
+                # Find next block change (checkpoint)
+                current_block = row['block_id']
+                next_checkpoint_time = None
+
+                for future_idx in range(idx + 1, len(train_data)):
+                    if train_data.iloc[future_idx]['block_id'] != current_block:
+                        next_checkpoint_time = train_data.iloc[future_idx]['timestamp']
+                        break
+
+                if next_checkpoint_time:
+                    eta_sec = (next_checkpoint_time - row['timestamp']).total_seconds()
+                    eta_targets.append(eta_sec)
+                else:
+                    # No next checkpoint found - use estimated time based on distance and speed
+                    distance_remaining = row['distance_to_checkpoint_km']
+                    speed = max(row['current_speed_kmh'], 10)  # Minimum 10 kmh
+                    estimated_eta_sec = (distance_remaining / speed) * 3600
+                    eta_targets.append(estimated_eta_sec)
+
+        features_df['eta_next_checkpoint_sec'] = eta_targets
+
+        # Remove records with unrealistic ETAs
+        features_df = features_df[
+            (features_df['eta_next_checkpoint_sec'] > 0) &
+            (features_df['eta_next_checkpoint_sec'] < 7200)  # Less than 2 hours
+        ]
+
+        return features_df
+
+    def build_conflict_features(self, train_positions_file: str,
+                              platforms_file: str,
+                              signals_file: str) -> pd.DataFrame:
+        """Build features for conflict prediction model"""
+
+        print("Building conflict prediction features...")
+
+        # Load data
+        positions_df = pd.read_parquet(train_positions_file)
+        platforms_df = pd.read_parquet(platforms_file)
+        signals_df = pd.read_parquet(signals_file)
+
+        # Convert timestamps
+        for df in [positions_df, platforms_df, signals_df]:
+            df['timestamp'] = pd.to_datetime(df['timestamp'])
+
+        # Find potential conflicts
+        conflict_features = self._identify_potential_conflicts(positions_df, signals_df)
+
+        print(f"Conflict features shape: {conflict_features.shape}")
+        return conflict_features
+
+    def _identify_potential_conflicts(self, positions_df: pd.DataFrame,
+                                    signals_df: pd.DataFrame) -> pd.DataFrame:
+        """Identify potential train conflicts and extract features"""
+
+        conflict_records = []
+
+        # Group by timestamp to find simultaneous train positions
+        for timestamp, timestamp_data in tqdm(positions_df.groupby('timestamp'), desc="Analyzing conflicts"):
+
+            # Get signal states at this time
+            signal_states = signals_df[signals_df['timestamp'] == timestamp].set_index('signal_id')
+
+            # Find trains in same or adjacent blocks
+            for block_id, block_trains in timestamp_data.groupby('block_id'):
+                if len(block_trains) > 1:
+                    # Multiple trains in same block - definite conflict
+                    for i, train1 in block_trains.iterrows():
+                        for j, train2 in block_trains.iterrows():
+                            if i < j:  # Avoid duplicates
+                                conflict_features = self._extract_conflict_features(
+                                    train1, train2, signal_states, timestamp, conflict_type="same_block"
+                                )
+                                conflict_records.append(conflict_features)
+
+                # Check for approaching conflicts
+                approaching_conflicts = self._find_approaching_conflicts(
+                    timestamp_data, block_id, signal_states, timestamp
+                )
+                conflict_records.extend(approaching_conflicts)
+
+        return pd.DataFrame(conflict_records)
+
+    def _extract_conflict_features(self, train1: pd.Series, train2: pd.Series,
+                                 signal_states: pd.DataFrame, timestamp: datetime,
+                                 conflict_type: str = "potential") -> Dict:
+        """Extract features for a potential conflict between two trains"""
+
+        # Basic conflict information
+        features = {
+            'timestamp': timestamp,
+            'train1_id': train1['train_id'],
+            'train2_id': train2['train_id'],
+            'conflict_block': train1['block_id'],
+            'conflict_type': conflict_type,
+
+            # Train characteristics
+            'speed_diff_kmh': abs(train1['speed_kmh'] - train2['speed_kmh']),
+            'relative_speed_kmh': train1['speed_kmh'] - train2['speed_kmh'],
+            'position_diff_km': abs(train1['position_km'] - train2['position_km']),
+
+            # Delays and priorities
+            'delay1_min': train1['delay_min'],
+            'delay2_min': train2['delay_min'],
+            'total_delay_min': train1['delay_min'] + train2['delay_min'],
+            'priority_diff': self._get_train_priority(train1['train_id']) - self._get_train_priority(train2['train_id']),
+
+            # Block characteristics
+            'block_length_km': self.topology["blocks"][train1['block_id']]['length_km'],
+            'speed_limit_kmh': self.topology["blocks"][train1['block_id']]['speed_limit_kmh'],
+            'track_gradient_pct': self.topology["blocks"][train1['block_id']]['gradient_pct'],
+
+            # Time features
+            'hour_of_day': timestamp.hour,
+            'is_peak_hour': int(timestamp.hour in [7, 8, 9, 18, 19, 20]),
+            'day_of_week': timestamp.weekday(),
+
+            # Signal state
+            'signal_status': self._get_signal_status(train1['block_id'], signal_states),
+
+            # Network position
+            'is_junction_block': int(self._is_near_junction(train1['block_id'])),
+            'distance_from_origin_km': self.block_distances.get(train1['block_id'], 0),
+        }
+
+        # Add target variable (actual conflict occurred)
+        features['is_conflict'] = int(conflict_type == "same_block" or
+                                    (features['position_diff_km'] < 0.5 and
+                                     features['speed_diff_kmh'] < 10))
+
+        return features
+
+    def _find_approaching_conflicts(self, timestamp_data: pd.DataFrame,
+                                  current_block: str, signal_states: pd.DataFrame,
+                                  timestamp: datetime) -> List[Dict]:
+        """Find trains approaching the same block that might conflict"""
+
+        approaching_conflicts = []
+        current_block_trains = timestamp_data[timestamp_data['block_id'] == current_block]
+
+        # Get adjacent blocks (simplified - in reality would use topology)
+        block_num = self._extract_block_number(current_block)
+        if block_num is None:
+            return approaching_conflicts
+
+        adjacent_blocks = [f"BL-{block_num-1:02d}", f"BL-{block_num+1:02d}"]
+
+        for adj_block in adjacent_blocks:
+            adj_trains = timestamp_data[timestamp_data['block_id'] == adj_block]
+
+            for _, train1 in current_block_trains.iterrows():
+                for _, train2 in adj_trains.iterrows():
+                    # Check if trains are moving toward each other
+                    if self._trains_approaching(train1, train2, current_block, adj_block):
+                        conflict_features = self._extract_conflict_features(
+                            train1, train2, signal_states, timestamp, "approaching"
+                        )
+                        approaching_conflicts.append(conflict_features)
+
+        return approaching_conflicts
+
+    def _trains_approaching(self, train1: pd.Series, train2: pd.Series,
+                          block1: str, block2: str) -> bool:
+        """Check if two trains are approaching each other"""
+
+        # Simplified logic - in reality would use direction and route information
+        if train1['direction'] != train2['direction']:
+            return True  # Opposite directions
+
+        # Same direction - check if faster train is behind slower one
+        if (train1['speed_kmh'] > train2['speed_kmh'] and
+            self._is_train_behind(block1, block2)):
+            return True
+
+        return False
+
+    def _is_train_behind(self, block1: str, block2: str) -> bool:
+        """Check if train in block1 is behind train in block2"""
+
+        num1 = self._extract_block_number(block1)
+        num2 = self._extract_block_number(block2)
+
+        if num1 is not None and num2 is not None:
+            return num1 < num2  # Lower numbered blocks are typically "behind"
+
+        return False
+
+    def _get_train_priority(self, train_id: str) -> int:
+        """Get train priority based on type"""
+        priority_map = {'E': 1, 'P': 2, 'M': 2, 'F': 3}  # Express, Passenger, MEMU, Freight
+        return priority_map.get(train_id[0], 3)
+
+    def _get_signal_status(self, block_id: str, signal_states: pd.DataFrame) -> int:
+        """Get signal status for block"""
+        signal_id = f"SIG-{block_id}"
+        if signal_id in signal_states.index:
+            status = signal_states.loc[signal_id, 'status']
+            status_map = {'green': 0, 'yellow': 1, 'red': 2, 'faulty': 3}
+            return status_map.get(status, 0)
+        return 0
+
+    def create_training_datasets(self, data_dir: str) -> Dict[str, str]:
+        """Create complete training datasets from consolidated data"""
+
+        print(f"Creating training datasets from {data_dir}")
+
+        data_path = Path(data_dir)
+        datasets_created = {}
+
+        # Build ETA features
+        positions_file = data_path / "consolidated_train_positions.parquet"
+        if positions_file.exists():
+            eta_features = self.build_eta_features(str(positions_file))
+            eta_output = self.output_dir / "eta_features.parquet"
+            eta_features.to_parquet(eta_output, index=False)
+            datasets_created["eta_features"] = str(eta_output)
+            print(f"ETA features saved: {eta_output}")
+
+        # Build conflict features
+        platforms_file = data_path / "consolidated_platform_occupancy.parquet"
+        signals_file = data_path / "consolidated_signal_states.parquet"
+
+        if all(f.exists() for f in [positions_file, platforms_file, signals_file]):
+            conflict_features = self.build_conflict_features(
+                str(positions_file), str(platforms_file), str(signals_file)
+            )
+            conflict_output = self.output_dir / "conflict_features.parquet"
+            conflict_features.to_parquet(conflict_output, index=False)
+            datasets_created["conflict_features"] = str(conflict_output)
+            print(f"Conflict features saved: {conflict_output}")
+
+        return datasets_created
+
+
+def main():
+    """Main entry point for feature engineering"""
+
+    parser = argparse.ArgumentParser(description="Build ML features from synthetic railway data")
+    parser.add_argument("--data-dir", default="C:\\Users\\Akshit\\PycharmProjects\\SIH\\railops\\backend\\data\\synth_30days",
+                       help="Directory containing consolidated data files")
+    parser.add_argument("--topology", default="C:\\Users\\Akshit\\PycharmProjects\\SIH\\railops\\backend\\data\\topology.json",
+                       help="Topology file")
+    parser.add_argument("--output-dir", default="C:\\Users\\Akshit\\PycharmProjects\\SIH\\railops\\backend\\data\\features",
+                       help="Output directory for features")
+
+    args = parser.parse_args()
+
+    # Validate inputs
+    if not os.path.exists(args.data_dir):
+        print(f"Error: Data directory not found: {args.data_dir}")
+        return
+
+    if not os.path.exists(args.topology):
+        print(f"Error: Topology file not found: {args.topology}")
+        return
+
+    # Create feature engineer
+    engineer = FeatureEngineer(args.data_dir, args.topology, args.output_dir)
+
+    print(f"Feature Engineering Configuration:")
+    print(f"  Data directory: {args.data_dir}")
+    print(f"  Topology file: {args.topology}")
+    print(f"  Output directory: {args.output_dir}")
+
+    # Build training datasets
+    datasets = engineer.create_training_datasets(args.data_dir)
+
+    print(f"\\n{'='*50}")
+    print("FEATURE ENGINEERING COMPLETE")
+    print(f"{'='*50}")
+    print(f"Datasets created: {len(datasets)}")
+    for name, path in datasets.items():
+        print(f"  {name}: {path}")
+
+
+if __name__ == "__main__":
+    main()
